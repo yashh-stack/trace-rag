@@ -48,3 +48,20 @@ uploads/
 secrets/
 credentials.json
 service-account*.json
+
+# ==========================================
+# UNIVERSAL SECURITY & SECRET PROTECTION
+# ==========================================
+.env*
+!.env.example
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*secret*
+*credential*
+service-account*.json
+service_account*.json
+.antigravity/secrets*
+.antigravity/logs*
+.antigravity/*.json
