@@ -3,7 +3,7 @@
 A citation-gated retrieval-augmented generation (RAG) platform with full query traceability. Upload a PDF, ask a grounded question, and see exactly which chunks were retrieved, how the answer was validated, and why the model answered or declined to answer.
 
 **Live demo:** [https://trace-rag-system-yashsh101s-projects.vercel.app](https://trace-rag-system-yashsh101s-projects.vercel.app)
-**GitHub:** [github.com/Yashsh101/trace-rag-system](https://github.com/Yashsh101/trace-rag-system)
+**GitHub:** [github.com/yashh-stack/trace-rag-system](https://github.com/yashh-stack/trace-rag-system)
 
 ---
 
@@ -87,7 +87,7 @@ trace-rag-system/
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/Yashsh101/trace-rag-system.git
+git clone https://github.com/yashh-stack/trace-rag-system.git
 cd trace-rag-system
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
@@ -282,4 +282,4 @@ Required production env vars on the Vercel project (see `.env.example`): `APP_EN
 
 ## License and Author
 
-MIT License. Built by [Yash Sharma](https://github.com/Yashsh101) — MCA (AI/ML) student focused on production-grade RAG, NLP, and backend AI systems.
+MIT License. Built by [Yash Sharma](https://github.com/yashh-stack) — MCA (AI/ML) student focused on production-grade RAG, NLP, and backend AI systems.
