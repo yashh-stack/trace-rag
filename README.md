@@ -201,7 +201,7 @@ curl http://localhost:8000/api/v1/query/<query_log_id>/trace \
   -H "X-API-Key: dev-user-key"
 ```
 
-**Streaming (SSE).** Streaming support is available for server-side event streams in the static console assets (`app/static/app.js` parses `text/event-stream` responses); the API routes in this release deliver JSON responses with full trace payloads. See `app/api/routes.py` for the query flow.
+**Streaming (SSE).** The API routes in this release deliver JSON responses with full trace payloads. See `app/api/routes.py` for the query flow.
 
 ## Example Input and Output
 

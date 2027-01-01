@@ -2,7 +2,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from app.core.config import settings
+from app.core.config import _secret_to_str, settings
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +29,8 @@ class LangfuseTracer:
             from langfuse import Langfuse
 
             self.client = Langfuse(
-                public_key=settings.langfuse_public_key,
-                secret_key=settings.langfuse_secret_key,
+                public_key=_secret_to_str(settings.langfuse_public_key),
+                secret_key=_secret_to_str(settings.langfuse_secret_key),
                 host=settings.langfuse_host,
             )
         except Exception:

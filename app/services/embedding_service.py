@@ -35,11 +35,18 @@ class EmbeddingService:
                 dimensions=settings.embedding_dimension,
             )
         except Exception as exc:
-            # Graceful degradation: when the embedding provider is unavailable
-            # (e.g. network errors, unsupported endpoints, rate limits), fall
-            # back to deterministic local embeddings so ingestion and search
-            # keep working. The fallback is also used automatically in local
-            # and demo modes when no API key is configured.
+            if settings.app_env.lower() not in {"local", "demo"}:
+                logger.warning(
+                    "embedding_provider_failed",
+                    extra={
+                        "event": "embedding_provider_failed",
+                        "reason": str(exc)[:200],
+                        "fallback": "none",
+                    },
+                )
+                raise
+            # Graceful degradation: in local and demo modes, fall back to
+            # deterministic local embeddings so ingestion and search keep working.
             logger.warning(
                 "embedding_provider_failed",
                 extra={
