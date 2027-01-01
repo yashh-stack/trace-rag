@@ -124,6 +124,14 @@ def test_require_auth_uses_hmac_compare_digest(monkeypatch):
         auth_mod.require_auth("wrong-key")
 
 
+def test_require_auth_rejects_non_ascii_api_key_with_auth_error(monkeypatch):
+    monkeypatch.setattr(config_mod.settings, "admin_api_keys", SecretStr("admin-secret"))
+    monkeypatch.setattr(config_mod.settings, "user_api_keys", SecretStr("user-secret:u1:team"))
+
+    with pytest.raises(AuthenticationError):
+        auth_mod.require_auth("café")
+
+
 # --- Embedding fallback restricted to local/demo ---
 
 
