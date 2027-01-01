@@ -244,7 +244,7 @@ def query(
             total_tokens=llm_result.total_tokens,
             trace_json={
                 **retrieval_result.trace,
-                "retrieved_chunks": _results_to_trace(results),
+                "retrieved_chunks": retrieval_result.trace.get("fused_chunks", _results_to_trace(results)),
                 "reranked_chunks": _results_to_trace(results),
                 "final_citations": selected_citation_payloads,
             },
@@ -494,4 +494,3 @@ def _results_to_trace(results) -> list[dict]:
             }
         )
     return payload
-from app.core.auth import AuthContext, require_auth

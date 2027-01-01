@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -11,8 +13,14 @@ from app.services.pdf_parser import PARSER_VERSION, PDFParser
 from app.services.storage import StorageBackend, build_storage_backend
 from app.utils.hash import sha256_bytes
 
-
 PDF_MAGIC = b"%PDF-"
+
+
+def _sanitize_filename(filename: str) -> str:
+    sanitized = Path((filename or "").replace("\\", "/")).name.strip()
+    if not sanitized or sanitized in {".", ".."}:
+        raise ValidationAppError("Invalid upload filename")
+    return sanitized
 
 
 class IngestionService:
@@ -53,6 +61,7 @@ class IngestionService:
         raw_file_uri: str | None = None,
     ) -> tuple[Document, DocumentVersion, int]:
         try:
+            filename = _sanitize_filename(filename)
             self._validate_pdf_upload(filename=filename, content_type=content_type, content=content)
 
             content_hash = sha256_bytes(content)

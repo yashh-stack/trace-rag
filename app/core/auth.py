@@ -1,5 +1,6 @@
-from dataclasses import dataclass
+import hmac
 import logging
+from dataclasses import dataclass
 
 from fastapi import Header
 
@@ -25,13 +26,22 @@ def require_auth(x_api_key: str | None = Header(default=None, alias="X-API-Key")
         logger.warning("auth_failed", extra={"event": "auth_failed", "reason": "missing_api_key"})
         raise AuthenticationError("Missing X-API-Key header")
 
+    provided = x_api_key.encode("utf-8")
+
     admin_keys = _parse_admin_keys(settings.admin_api_keys_str)
-    if x_api_key in admin_keys:
+    is_admin = False
+    for key in admin_keys:
+        if hmac.compare_digest(provided, key.encode("utf-8")):
+            is_admin = True
+    if is_admin:
         return AuthContext(user_id="admin", groups=["admin"], role="admin")
 
-    user = _parse_user_keys(settings.user_api_keys_str).get(x_api_key)
-    if user is not None:
-        return user
+    matched_user: AuthContext | None = None
+    for key, user in _parse_user_keys(settings.user_api_keys_str).items():
+        if hmac.compare_digest(provided, key.encode("utf-8")):
+            matched_user = user
+    if matched_user is not None:
+        return matched_user
 
     logger.warning("auth_failed", extra={"event": "auth_failed", "reason": "invalid_api_key"})
     raise AuthenticationError("Invalid API key")

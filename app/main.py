@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import time
 import uuid
@@ -39,19 +40,26 @@ async def health():
     return {"status": "ok"}
 
 
-allowed_origins = [
-    origin.strip()
-    for origin in settings.cors_allowed_origins.split(",")
-    if origin.strip()
-]
+def _build_cors_options(app_env: str, raw_origins: str) -> dict:
+    allowed_origins = [
+        origin.strip()
+        for origin in raw_origins.split(",")
+        if origin.strip()
+    ]
+    options: dict = {
+        "allow_origins": allowed_origins,
+        "allow_credentials": False,
+        "allow_methods": ["GET", "POST"],
+        "allow_headers": ["X-API-Key", "X-Trace-ID", "Content-Type"],
+    }
+    if app_env.lower() == "demo":
+        options["allow_origin_regex"] = r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
+    return options
+
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_origin_regex=r"^https://[a-zA-Z0-9-]+\.vercel\.app$",
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["X-API-Key", "X-Trace-ID", "Content-Type"],
+    **_build_cors_options(settings.app_env, settings.cors_allowed_origins),
 )
 
 app.include_router(router, prefix="/api/v1")
@@ -75,11 +83,12 @@ async def request_context_middleware(request: Request, call_next):
                 "/api/v1/health/ready",
             }
         ):
-            client_key = (
-                request.headers.get("X-API-Key")
-                or (request.client.host if request.client else "unknown")
-            )
-            rate_limiter.check(client_key)
+            client_host = request.client.host if request.client else "unknown"
+            rate_limiter.check(f"ip:{client_host}")
+            api_key = request.headers.get("X-API-Key")
+            if api_key:
+                key_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+                rate_limiter.check(f"key:{key_hash}")
 
         response = await call_next(request)
 

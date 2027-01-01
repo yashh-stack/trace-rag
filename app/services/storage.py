@@ -28,20 +28,26 @@ class LocalStorageBackend(StorageBackend):
         self.root = Path(root or settings.local_storage_path).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
+    def _resolve_within_root(self, path: Path) -> Path:
+        resolved = path.resolve()
+        if not resolved.is_relative_to(self.root):
+            raise ValueError("Storage path escapes configured root directory")
+        return resolved
+
     def put_bytes(self, key: str, content: bytes, content_type: str | None = None) -> str:
-        path = self.root / _safe_key(key)
+        path = self._resolve_within_root(self.root / _safe_key(key))
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
         return f"local://{path.as_posix()}"
 
     def get_bytes(self, uri: str) -> bytes:
-        path = _local_uri_to_path(uri)
+        path = self._resolve_within_root(_local_uri_to_path(uri))
         if not path.exists():
             raise NotFoundError(f"Artifact not found: {uri}")
         return path.read_bytes()
 
     def delete(self, uri: str) -> None:
-        path = _local_uri_to_path(uri)
+        path = self._resolve_within_root(_local_uri_to_path(uri))
         if path.exists():
             path.unlink()
 

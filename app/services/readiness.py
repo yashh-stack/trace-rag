@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from alembic.config import Config
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.types import is_sqlite_url
 from app.services.storage import build_storage_backend
+
+logger = logging.getLogger(__name__)
 
 
 def readiness_check(db: Session) -> dict:
@@ -26,8 +29,9 @@ def _check_db(db: Session) -> dict:
     try:
         db.execute(text("SELECT 1"))
         return {"ok": True}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except Exception:
+        logger.warning("readiness_db_check_failed", exc_info=True)
+        return {"ok": False, "error": "database check failed"}
 
 
 def _check_pgvector(db: Session) -> dict:
@@ -36,8 +40,9 @@ def _check_pgvector(db: Session) -> dict:
     try:
         exists = db.execute(text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")).scalar()
         return {"ok": bool(exists)}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except Exception:
+        logger.warning("readiness_pgvector_check_failed", exc_info=True)
+        return {"ok": False, "error": "pgvector check failed"}
 
 
 def _check_alembic(db: Session) -> dict:
@@ -52,8 +57,9 @@ def _check_alembic(db: Session) -> dict:
         db_revision = db.execute(text("SELECT version_num FROM alembic_version")).scalar()
         head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
         return {"ok": db_revision == head, "current": db_revision, "head": head}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except Exception:
+        logger.warning("readiness_alembic_check_failed", exc_info=True)
+        return {"ok": False, "error": "migration check failed"}
 
 
 def _check_storage() -> dict:
@@ -64,8 +70,9 @@ def _check_storage() -> dict:
         content = storage.get_bytes(uri)
         storage.delete(uri)
         return {"ok": content == b"ok", "backend": storage.name}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc), "backend": settings.storage_backend}
+    except Exception:
+        logger.warning("readiness_storage_check_failed", exc_info=True)
+        return {"ok": False, "error": "storage check failed", "backend": settings.storage_backend}
 
 
 def _check_config() -> dict:
@@ -74,5 +81,6 @@ def _check_config() -> dict:
             # Settings validators have already run; this branch documents that readiness includes config.
             return {"ok": True, "environment": settings.app_env}
         return {"ok": True, "environment": settings.app_env}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except Exception:
+        logger.warning("readiness_config_check_failed", exc_info=True)
+        return {"ok": False, "error": "config check failed"}
